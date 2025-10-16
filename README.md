@@ -155,14 +155,17 @@ Good for 3D printing or simple viewing:
 - **Windows 3D Viewer** (built-in on Windows 10/11)
 - **Online**: [viewstl.com](https://www.viewstl.com)
 - **Cura, PrusaSlicer** (3D printing software)
+- **Note**: STL uses Z-up coordinate system (standard for CAD/3D printing)
 
 **Tips**:
 - Use the `_colored.obj` file to see the map with original SVG colors preserved
-- **No rotation needed!** Map lies flat on the ground plane - buildings extend upward
+- **No rotation needed!** Both formats import with correct orientation
 - The MTL file contains RGB color values extracted from SVG fill attributes
 - Building heights are encoded in object names (e.g., `building_0042_h68` = 68 units tall)
 - In Blender, materials are automatically applied when importing the colored OBJ
-- Coordinate system: X=East-West, Y=Height (up), Z=North-South
+- **Coordinate systems differ by format:**
+  - **OBJ**: X=East-West, Y=Height (up), Z=North-South
+  - **STL**: X=East-West, Y=North-South, Z=Height (up)
 
 ## Notes
 
@@ -210,21 +213,24 @@ The 3D converter uses an **area-based inverse height algorithm** for realistic c
 7. **Coordinate Preservation & Transformation**:
    - Parses SVG `transform` attributes (e.g., `translate(x,y)`)
    - Applies transforms to all coordinates
-   - **Axis mapping**: SVG X→3D X, SVG Y→3D Z, Height→3D Y
-   - Ground plane lies flat on XZ, buildings extend upward in +Y
-   - Result: Map imports horizontally with buildings standing vertically
+   - **Format-specific axis mapping** for correct orientation:
+     - **OBJ**: SVG X→X, SVG Y→Z, Height→Y (Y-up, standard for Blender)
+     - **STL**: SVG X→X, SVG Y→Y, Height→Z (Z-up, standard for CAD/slicers)
+   - Ground plane lies flat, buildings extend upward
+   - Result: Both formats import correctly without rotation needed
 8. **Extrusion**: Creates 3D mesh by extruding 2D polygons vertically
 9. **Multi-Format Export**:
-   - STL for 3D printing
-   - OBJ (plain) for custom coloring
-   - OBJ+MTL (colored) with original SVG colors
+   - STL for 3D printing (Z-up)
+   - OBJ (plain) for custom coloring (Y-up)
+   - OBJ+MTL (colored) with original SVG colors (Y-up)
 
 **Why This Works:**
 - **Realistic**: Small detailed shapes = individual buildings → tall
-- **Accurate Layout**: X,Z positions match SVG exactly, not clustered at origin
-- **Correct Orientation**: Map lies flat on ground plane, buildings extend upward
+- **Accurate Layout**: Positions match SVG exactly, not clustered at origin
+- **Correct Orientation**: Both OBJ and STL use proper coordinate systems for their viewers
 - **Natural Skylines**: Large background areas stay flat, small structures rise
 - **Editable**: Each building is a separate object you can select and modify
 - **Transform-aware**: Handles SVG translations, rotations, and positioning
-- **Import-ready**: No rotation needed - map lies flat, buildings stand up
+- **Import-ready**: No rotation needed - both formats import correctly
+- **Format-optimized**: OBJ uses Y-up (Blender), STL uses Z-up (CAD/slicers)
 - **Consistent**: Same SVG always produces same heights (deterministic with random seed)

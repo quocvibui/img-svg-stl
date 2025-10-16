@@ -504,11 +504,18 @@ class SVGToSTLConverter:
         combined_vertices = np.vstack(all_vertices)
         combined_faces = np.vstack(all_faces)
 
+        # Transform vertices from Y-up to Z-up for STL (CAD/3D printing standard)
+        # Current: X=horizontal, Y=height, Z=depth
+        # Target: X=horizontal, Y=depth, Z=height
+        # Transformation: [x, y, z] -> [x, z, y]
+        stl_vertices = combined_vertices.copy()
+        stl_vertices[:, [1, 2]] = stl_vertices[:, [2, 1]]  # Swap Y and Z
+
         # Create mesh
         stl_mesh = mesh.Mesh(np.zeros(len(combined_faces), dtype=mesh.Mesh.dtype))
         for i, face in enumerate(combined_faces):
             for j in range(3):
-                stl_mesh.vectors[i][j] = combined_vertices[face[j]]
+                stl_mesh.vectors[i][j] = stl_vertices[face[j]]
 
         # Save STL
         stl_mesh.save(stl_path)
