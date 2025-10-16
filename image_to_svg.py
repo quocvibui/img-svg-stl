@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
-Image to SVG Converter for Map Images
-Converts raster images from input/ folder to SVG format in output/ folder
+[HELPER SCRIPT - Stage 1] Image to SVG Converter
+
+This script is called automatically by convert.py
+You can also run it standalone: python image_to_svg.py
+
+Converts raster images from input/ folder to SVG format in output2D/ folder
 """
 
 import os
 import sys
 from pathlib import Path
 import vtracer
+import subprocess
 
 def convert_image_to_svg(input_path, output_path, **kwargs):
     """
@@ -125,7 +130,7 @@ def main():
 
     # Check if custom directories are provided
     input_dir = sys.argv[1] if len(sys.argv) > 1 else 'input'
-    output_dir = sys.argv[2] if len(sys.argv) > 2 else 'output'
+    output_dir = sys.argv[2] if len(sys.argv) > 2 else 'output2D'
 
     # Process the directory
     process_directory(input_dir, output_dir)

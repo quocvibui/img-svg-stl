@@ -1,0 +1,71 @@
+================================================================================
+                    MAP TO 2D/3D CONVERTER - QUICK START
+================================================================================
+
+📁 DIRECTORY STRUCTURE
+----------------------
+input/              → Put your map images here (.jpg, .png, etc.)
+output2D/           → 2D SVG files will be saved here
+output3D/           → 3D files will be saved here (.stl and .obj)
+
+📝 MAIN FILES
+-------------
+convert.py          → [MAIN FILE] Run this to convert everything!
+requirements.txt    → Python dependencies
+README.md          → Full documentation
+
+🔧 HELPER FILES (Don't run these directly, they're called by convert.py)
+--------------------------------------------------------------------------
+image_to_svg.py    → Stage 1: Image → SVG (called automatically)
+svg_to_stl.py      → Stage 2: SVG → STL (called automatically)
+
+================================================================================
+                              HOW TO USE
+================================================================================
+
+1. INSTALL DEPENDENCIES (first time only)
+   -----------------------------------------
+   pip install -r requirements.txt
+
+
+2. ADD YOUR MAP IMAGES
+   ---------------------
+   Place your map images (JPG, PNG, etc.) in the input/ folder
+
+
+3. RUN THE CONVERTER
+   -------------------
+   python convert.py
+
+   That's it! The script will:
+   • Convert images to 2D SVG → output2D/
+   • Convert SVG to 3D models → output3D/
+     - Creates .stl file (single merged mesh)
+     - Creates .obj file (separate objects for each building!)
+
+
+4. VIEW YOUR 3D MODELS
+   ---------------------
+   Open the .obj files (recommended - has separate objects):
+   • Blender (free) - best for editing individual buildings
+   • MeshLab (free)
+   • Most 3D software (Maya, 3ds Max, etc.)
+
+   Open the .stl files (merged mesh):
+   • Good for 3D printing
+   • Windows 3D Viewer
+   • Online: viewstl.com
+
+================================================================================
+                            ADVANCED USAGE
+================================================================================
+
+Run individual stages if needed:
+
+Stage 1 only (Image → SVG):
+   python image_to_svg.py
+
+Stage 2 only (SVG → STL):
+   python svg_to_stl.py
+
+================================================================================
