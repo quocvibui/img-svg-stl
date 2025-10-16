@@ -451,7 +451,8 @@ class SVGToSTLConverter:
                             'name': f'building_{building_counter:05d}_h{int(shape["height"])}',
                             'vertices': vertices.copy(),
                             'faces': faces.copy(),
-                            'height': shape['height']
+                            'height': shape['height'],
+                            'color': shape.get('fill', '#808080')  # Store SVG color
                         })
 
                         # Add to combined mesh for STL
@@ -478,10 +479,17 @@ class SVGToSTLConverter:
             if all_x and all_y:
                 print(f"  Coordinate ranges: X=[{min(all_x):.1f}, {max(all_x):.1f}], Y=[{min(all_y):.1f}, {max(all_y):.1f}]")
 
-        # Save OBJ with separate objects
+        # Save OBJ with separate objects (no colors)
         obj_path = str(stl_path).replace('.stl', '.obj')
         self._export_obj(obj_path, individual_buildings, base_vertices, base_faces)
         print(f"  ✓ Successfully created {Path(obj_path).name} with {len(individual_buildings)} separate objects")
+
+        # Save colored OBJ+MTL with materials
+        colored_obj_path = str(stl_path).replace('.stl', '_colored.obj')
+        mtl_path = str(stl_path).replace('.stl', '_colored.mtl')
+        self._export_obj_with_materials(colored_obj_path, mtl_path, individual_buildings, base_vertices, base_faces)
+        self._export_mtl(mtl_path, individual_buildings)
+        print(f"  ✓ Successfully created {Path(colored_obj_path).name} + {Path(mtl_path).name} (colored)")
 
         # Combine all vertices and faces for STL
         combined_vertices = np.vstack(all_vertices)
@@ -503,7 +511,7 @@ class SVGToSTLConverter:
         return True
 
     def _export_obj(self, obj_path, buildings, base_vertices, base_faces):
-        """Export as OBJ file with separate named objects"""
+        """Export as OBJ file with separate named objects (no materials)"""
         with open(obj_path, 'w') as f:
             f.write("# City Map 3D Model\n")
             f.write("# Generated from SVG\n\n")
@@ -533,6 +541,76 @@ class SVGToSTLConverter:
 
                 f.write("\n")
                 vertex_offset += len(building['vertices'])
+
+    def _export_obj_with_materials(self, obj_path, mtl_path, buildings, base_vertices, base_faces):
+        """Export as OBJ file with MTL materials for colors"""
+        mtl_filename = Path(mtl_path).name
+
+        with open(obj_path, 'w') as f:
+            f.write("# City Map 3D Model (Colored)\n")
+            f.write("# Generated from SVG with original colors\n")
+            f.write(f"mtllib {mtl_filename}\n\n")
+
+            vertex_offset = 1  # OBJ indices start at 1
+
+            # Write base plane (gray material)
+            f.write("o base_plane\n")
+            f.write("usemtl base_material\n")
+            for v in base_vertices:
+                f.write(f"v {v[0]:.6f} {v[1]:.6f} {v[2]:.6f}\n")
+            for face in base_faces:
+                f.write(f"f {face[0]+vertex_offset} {face[1]+vertex_offset} {face[2]+vertex_offset}\n")
+            f.write("\n")
+            vertex_offset += len(base_vertices)
+
+            # Write each building as a separate object with its material
+            for idx, building in enumerate(buildings):
+                material_name = f"material_{idx}"
+
+                f.write(f"o {building['name']}\n")
+                f.write(f"usemtl {material_name}\n")
+
+                # Write vertices
+                for v in building['vertices']:
+                    f.write(f"v {v[0]:.6f} {v[1]:.6f} {v[2]:.6f}\n")
+
+                # Write faces
+                for face in building['faces']:
+                    f.write(f"f {face[0]+vertex_offset} {face[1]+vertex_offset} {face[2]+vertex_offset}\n")
+
+                f.write("\n")
+                vertex_offset += len(building['vertices'])
+
+    def _export_mtl(self, mtl_path, buildings):
+        """Export MTL material file with colors from SVG"""
+        with open(mtl_path, 'w') as f:
+            f.write("# City Map 3D Model Materials\n")
+            f.write("# Colors extracted from SVG\n\n")
+
+            # Base plane material (gray)
+            f.write("newmtl base_material\n")
+            f.write("Ka 0.5 0.5 0.5\n")  # Ambient color
+            f.write("Kd 0.7 0.7 0.7\n")  # Diffuse color
+            f.write("Ks 0.2 0.2 0.2\n")  # Specular color
+            f.write("Ns 10.0\n")          # Specular exponent
+            f.write("d 1.0\n\n")          # Dissolve (opacity)
+
+            # Create material for each building
+            for idx, building in enumerate(buildings):
+                material_name = f"material_{idx}"
+                color_hex = building.get('color', '#808080')
+
+                # Convert hex to RGB (0-1 range)
+                rgb = self._hex_to_rgb(color_hex)
+                r, g, b = rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0
+
+                f.write(f"newmtl {material_name}\n")
+                f.write(f"Ka {r:.6f} {g:.6f} {b:.6f}\n")  # Ambient
+                f.write(f"Kd {r:.6f} {g:.6f} {b:.6f}\n")  # Diffuse (main color)
+                f.write(f"Ks 0.3 0.3 0.3\n")              # Specular
+                f.write(f"Ns 20.0\n")                      # Specular exponent
+                f.write(f"d 1.0\n")                        # Opacity
+                f.write("\n")
 
 
 def process_directory(input_dir='output2D', output_dir='output3D'):

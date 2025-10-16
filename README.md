@@ -10,13 +10,17 @@ A Python program that converts raster map images into both 2D SVG vector graphic
 - High-quality vectorization using vtracer library
 - Automatic speckle filtering to remove artifacts
 
-### 3D Conversion (SVG → STL + OBJ)
+### 3D Conversion (SVG → STL + OBJ + Colored OBJ+MTL)
 - Extrudes 2D maps into 3D city models
 - **Area-based height assignment**: Small shapes → tall buildings, large shapes → flat ground
-- Creates both STL (merged) and OBJ (separate objects) formats
+- Creates multiple output formats:
+  - **STL**: Merged mesh for 3D printing
+  - **OBJ**: Separate objects (no colors)
+  - **OBJ+MTL**: Separate objects with **original SVG colors** embedded
 - Each building is a separate object in OBJ - edit individually in 3D software!
 - Buildings appear at various heights (1-80 units) with dramatic skylines
 - **Preserves exact X,Y positions** from SVG with Z for heights
+- **Color preservation**: Original SVG fill colors exported to MTL materials
 - Handles SVG transforms for accurate spatial layout
 
 ## Installation
@@ -40,7 +44,8 @@ This will:
 2. Convert them to SVG format → saved in `output2D/`
 3. Convert SVG to 3D models → saved in `output3D/`
    - `.stl` file (single merged mesh for 3D printing)
-   - `.obj` file (separate objects for editing)
+   - `.obj` file (separate objects, no colors)
+   - `_colored.obj` + `_colored.mtl` files (separate objects with SVG colors)
 
 ### Individual Steps
 
@@ -83,11 +88,13 @@ Intelligent area-based 3D conversion:
    - **Bottom 10% smallest** → TALLEST buildings (skyscrapers, 48-80 units)
    - Uses logarithmic scaling for dramatic effect
 5. Adds ±1 unit noise for organic variation
-6. Preserves exact X,Y positions from SVG, Z for height
-7. Extrudes 2D shapes into 3D geometry
-8. Exports two formats:
+6. **Color Extraction**: Captures SVG fill colors (hex format)
+7. Preserves exact X,Y positions from SVG, Z for height
+8. Extrudes 2D shapes into 3D geometry
+9. Exports three formats:
    - **STL**: Single merged mesh (for 3D printing)
-   - **OBJ**: Separate named objects (for editing in 3D software)
+   - **OBJ**: Separate named objects (no colors)
+   - **OBJ+MTL**: Separate objects with original SVG colors embedded
 
 ## Supported Image Formats
 
@@ -104,7 +111,9 @@ Files are created with the same base name in each stage:
 - `input/manhattan-downtown-map1.jpg` →
   - `output2D/manhattan-downtown-map1.svg` →
   - `output3D/manhattan-downtown-map1.stl` (merged mesh)
-  - `output3D/manhattan-downtown-map1.obj` (separate objects)
+  - `output3D/manhattan-downtown-map1.obj` (separate objects, no colors)
+  - `output3D/manhattan-downtown-map1_colored.obj` (separate objects with colors)
+  - `output3D/manhattan-downtown-map1_colored.mtl` (material/color definitions)
 
 ## Example
 
@@ -122,15 +131,22 @@ ls output3D/manhattan_map.stl   # 3D model
 
 ## Viewing and Editing 3D Models
 
-### OBJ Files (Recommended - Separate Objects!)
-Open `.obj` files in 3D software to edit individual buildings:
+### Colored OBJ+MTL Files (Recommended - Full Colors!)
+Open `_colored.obj` files to see buildings with **original SVG colors**:
 - **Blender** (free, advanced 3D software)
-  - Import OBJ
-  - Select individual buildings by name (building_0001_h45, etc.)
-  - Assign different colors/materials to each building
-  - Edit, scale, or delete specific buildings
-- **MeshLab** (free, mesh viewer)
+  - File → Import → Wavefront (.obj)
+  - Select the `_colored.obj` file (MTL is loaded automatically)
+  - Buildings appear with their original SVG colors!
+  - Each building is selectable by name (building_0001_h45, etc.)
+  - Edit, recolor, scale, or delete specific buildings
+- **MeshLab** (free, mesh viewer with color support)
 - **Maya, 3ds Max, Cinema 4D** (professional software)
+- **Online Viewers**: [viewstl.com](https://www.viewstl.com), [3dviewer.net](https://3dviewer.net)
+
+### Regular OBJ Files (No Colors)
+Plain `.obj` files without colors - useful if you want to assign your own materials:
+- Same editing capabilities as colored version
+- Lighter file size (no material references)
 
 ### STL Files (Single Mesh)
 Good for 3D printing or simple viewing:
@@ -138,7 +154,11 @@ Good for 3D printing or simple viewing:
 - **Online**: [viewstl.com](https://www.viewstl.com)
 - **Cura, PrusaSlicer** (3D printing software)
 
-**Tip**: Use the OBJ file if you want to color buildings differently or edit the city layout. The file includes building heights in the object names (e.g., `building_0042_h68` = 68 units tall)!
+**Tips**:
+- Use the `_colored.obj` file to see the map with original SVG colors preserved
+- The MTL file contains RGB color values extracted from SVG fill attributes
+- Building heights are encoded in object names (e.g., `building_0042_h68` = 68 units tall)
+- In Blender, materials are automatically applied when importing the colored OBJ
 
 ## Notes
 
@@ -179,13 +199,20 @@ The 3D converter uses an **area-based inverse height algorithm** for realistic c
    - **Bottom 5%**: Tiny shapes → guaranteed tall (48-80 units)
 4. **Logarithmic Scaling**: Uses log10 for more dramatic height differences
 5. **Noise Addition**: Adds ±1 unit variation for organic realism
-6. **Coordinate Preservation**:
+6. **Color Extraction**:
+   - Captures SVG `fill` attribute from each shape
+   - Converts hex colors (e.g., #FF5500) to RGB (0-1 range)
+   - Exports to MTL material file with proper lighting properties
+7. **Coordinate Preservation**:
    - Parses SVG `transform` attributes (e.g., `translate(x,y)`)
    - Applies transforms to all coordinates
    - X,Y positions preserved exactly from SVG
    - Z axis used exclusively for building heights
-7. **Extrusion**: Creates 3D mesh by extruding 2D polygons vertically
-8. **Separate Export**: Each building saved as named object in OBJ file
+8. **Extrusion**: Creates 3D mesh by extruding 2D polygons vertically
+9. **Multi-Format Export**:
+   - STL for 3D printing
+   - OBJ (plain) for custom coloring
+   - OBJ+MTL (colored) with original SVG colors
 
 **Why This Works:**
 - **Realistic**: Small detailed shapes = individual buildings → tall
