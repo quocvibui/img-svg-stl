@@ -136,6 +136,8 @@ Open `_colored.obj` files to see buildings with **original SVG colors**:
 - **Blender** (free, advanced 3D software)
   - File → Import → Wavefront (.obj)
   - Select the `_colored.obj` file (MTL is loaded automatically)
+  - **Map lies flat!** Press Numpad 1 (Front View) to see the map from the front edge
+  - Or orbit around in default view - buildings stand upward from the ground plane
   - Buildings appear with their original SVG colors!
   - Each building is selectable by name (building_0001_h45, etc.)
   - Edit, recolor, scale, or delete specific buildings
@@ -156,9 +158,11 @@ Good for 3D printing or simple viewing:
 
 **Tips**:
 - Use the `_colored.obj` file to see the map with original SVG colors preserved
+- **No rotation needed!** Map lies flat on the ground plane - buildings extend upward
 - The MTL file contains RGB color values extracted from SVG fill attributes
 - Building heights are encoded in object names (e.g., `building_0042_h68` = 68 units tall)
 - In Blender, materials are automatically applied when importing the colored OBJ
+- Coordinate system: X=East-West, Y=Height (up), Z=North-South
 
 ## Notes
 
@@ -203,11 +207,12 @@ The 3D converter uses an **area-based inverse height algorithm** for realistic c
    - Captures SVG `fill` attribute from each shape
    - Converts hex colors (e.g., #FF5500) to RGB (0-1 range)
    - Exports to MTL material file with proper lighting properties
-7. **Coordinate Preservation**:
+7. **Coordinate Preservation & Transformation**:
    - Parses SVG `transform` attributes (e.g., `translate(x,y)`)
    - Applies transforms to all coordinates
-   - X,Y positions preserved exactly from SVG
-   - Z axis used exclusively for building heights
+   - **Axis mapping**: SVG X→3D X, SVG Y→3D Z, Height→3D Y
+   - Ground plane lies flat on XZ, buildings extend upward in +Y
+   - Result: Map imports horizontally with buildings standing vertically
 8. **Extrusion**: Creates 3D mesh by extruding 2D polygons vertically
 9. **Multi-Format Export**:
    - STL for 3D printing
@@ -216,8 +221,10 @@ The 3D converter uses an **area-based inverse height algorithm** for realistic c
 
 **Why This Works:**
 - **Realistic**: Small detailed shapes = individual buildings → tall
-- **Accurate Layout**: X,Y positions match SVG exactly, not clustered at origin
+- **Accurate Layout**: X,Z positions match SVG exactly, not clustered at origin
+- **Correct Orientation**: Map lies flat on ground plane, buildings extend upward
 - **Natural Skylines**: Large background areas stay flat, small structures rise
 - **Editable**: Each building is a separate object you can select and modify
 - **Transform-aware**: Handles SVG translations, rotations, and positioning
+- **Import-ready**: No rotation needed - map lies flat, buildings stand up
 - **Consistent**: Same SVG always produces same heights (deterministic with random seed)

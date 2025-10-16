@@ -320,12 +320,16 @@ class SVGToSTLConverter:
             return (128, 128, 128)  # Default gray
 
     def create_base_plane(self, width, height):
-        """Create a base plane for the map"""
+        """
+        Create a base plane for the map
+        Coordinate system: X=horizontal, Y=height(up), Z=depth
+        The ground plane is at Y=0
+        """
         vertices = np.array([
-            [0, 0, 0],
-            [width, 0, 0],
-            [width, height, 0],
-            [0, height, 0]
+            [0, 0, 0],           # Top-left corner
+            [width, 0, 0],       # Top-right corner
+            [width, 0, height],  # Bottom-right corner
+            [0, 0, height]       # Bottom-left corner
         ])
 
         faces = np.array([
@@ -335,8 +339,12 @@ class SVGToSTLConverter:
 
         return vertices, faces
 
-    def extrude_shape(self, coords, height):
-        """Extrude a 2D shape to 3D"""
+    def extrude_shape(self, coords, height, svg_height):
+        """
+        Extrude a 2D shape to 3D
+        Coordinate system: X=horizontal, Y=height (up), Z=depth
+        This makes the map lie flat when viewed from front in 3D apps
+        """
         if len(coords) < 3:
             return None, None
 
@@ -356,13 +364,14 @@ class SVGToSTLConverter:
             vertices = []
             faces = []
 
-            # Create bottom vertices (z=0)
+            # Create bottom vertices (y=0)
+            # Map: SVG_x → 3D_x, SVG_y → 3D_z, height → 3D_y
             for x, y in exterior_coords[:-1]:
-                vertices.append([x, y, 0])
+                vertices.append([x, 0, y])
 
-            # Create top vertices (z=height)
+            # Create top vertices (y=height)
             for x, y in exterior_coords[:-1]:
-                vertices.append([x, y, height])
+                vertices.append([x, height, y])
 
             # Create bottom face (triangulate)
             if n_points >= 3:
@@ -444,7 +453,7 @@ class SVGToSTLConverter:
             # Process each polygon/subpath separately
             for coords in coords_list:
                 if coords and len(coords) >= 3:
-                    vertices, faces = self.extrude_shape(coords, shape['height'])
+                    vertices, faces = self.extrude_shape(coords, shape['height'], height)
                     if vertices is not None and faces is not None and len(faces) > 0:
                         # Store for OBJ export (separate objects)
                         individual_buildings.append({
