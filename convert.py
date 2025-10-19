@@ -55,9 +55,15 @@ def main():
         print("✗ Error: input/ directory not found!")
         return 1
 
-    image_files = list(input_path.glob('*.jpg')) + list(input_path.glob('*.png'))
+    # Check for all supported image formats
+    image_extensions = ['*.jpg', '*.jpeg', '*.png', '*.bmp', '*.gif', '*.tiff', '*.tif', '*.webp']
+    image_files = []
+    for ext in image_extensions:
+        image_files.extend(input_path.glob(ext))
+
     if not image_files:
         print("✗ Error: No image files found in input/ directory!")
+        print("Supported formats: JPEG, PNG, BMP, GIF, TIFF, WebP")
         return 1
 
     print(f"\nFound {len(image_files)} image(s) to process:")
